@@ -202,7 +202,6 @@ export class QuickReplyService {
         select: {
           id: true,
           name: true,
-          email: true,
           personalEmail: true,
           tokenVersion: true,
         },
@@ -223,7 +222,8 @@ export class QuickReplyService {
             booking.id,
           );
           const link = `${this.siteUrl}/reply/${token}`;
-          const to = admin.personalEmail || admin.email;
+          // Personal email only: the company addresses are logins, not real inboxes
+          const to = admin.personalEmail;
           if (!to) return;
           const hours = waitingSince
             ? Math.max(

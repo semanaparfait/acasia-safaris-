@@ -70,7 +70,7 @@ export class CalendarController {
   @HttpCode(200)
   emailMe(@Req() req: AdminRequest) {
     return this.calendar.sendAgenda({
-      email: req.worker.email,
+      personalEmail: req.worker.personalEmail,
       name: req.worker.name,
     });
   }

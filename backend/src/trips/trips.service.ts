@@ -757,7 +757,7 @@ export class TripsService {
     return this.pushBooking(id);
   }
 
-  // Emails every active admin (personal email if set, else the company one).
+  // Emails every active admin at their personal email (company addresses are logins, not inboxes).
   // Never throws: a booking must not fail because a notification did.
   private async notifyAdmins(kind: AdminTripEmail['kind'], id: string) {
     try {
@@ -768,11 +768,11 @@ export class TripsService {
       if (!b) return;
       const admins = await this.prisma.worker.findMany({
         where: adminsWithAccess('trips'), // only admins who handle trips
-        select: { email: true, personalEmail: true },
+        select: { personalEmail: true },
       });
       const to = [
         ...new Set(
-          admins.map((a) => a.personalEmail || a.email).filter(Boolean),
+          admins.map((a) => a.personalEmail).filter((e): e is string => !!e),
         ),
       ];
       if (!to.length) return;

@@ -95,8 +95,9 @@ export class CalendarService {
   }
 
   // To every active admin, or only to one (the "Email me today's agenda" button).
+  // Sent to their personal email: the company addresses are logins, not real inboxes.
   // Nothing is sent on a day with nothing to do, unless asked by hand.
-  async sendAgenda(only?: { email: string; name: string }) {
+  async sendAgenda(only?: { personalEmail: string | null; name: string }) {
     const today = kigaliDay();
     const agenda = await this.agenda(today);
     if (!only && isEmpty(agenda)) return { sent: 0, empty: true };
@@ -105,12 +106,14 @@ export class CalendarService {
       ? [only]
       : await this.prisma.worker.findMany({
           where: adminsWithAccess('calendar'), // only admins with the calendar
-          select: { email: true, name: true },
+          select: { personalEmail: true, name: true },
         });
     let sent = 0;
     for (const admin of admins) {
+      if (!admin.personalEmail) continue;
       const mail = agendaEmail(agenda, admin.name.split(' ')[0], this.adminUrl);
-      if (await this.mail.sendHtml({ to: admin.email, ...mail })) sent++;
+      if (await this.mail.sendHtml({ to: admin.personalEmail, ...mail }))
+        sent++;
     }
     this.logger.log(`Morning agenda sent to ${sent} admin(s)`);
     return { sent, empty: isEmpty(agenda) };
