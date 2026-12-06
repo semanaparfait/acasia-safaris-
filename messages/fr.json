@@ -1206,7 +1206,15 @@
       "subtotal": "Sous-total",
       "earlyDiscount": "Remise réservation anticipée",
       "groupDiscount": "Remise de groupe",
-      "groupHint": "Réservez pour {min} voyageurs ou plus et économisez {percent}%"
+      "groupHint": "Réservez pour {min} voyageurs ou plus et économisez {percent}%",
+      "sentSummary": "Votre demande",
+      "sentTravelers": "Voyageurs",
+      "sentReplyTo": "Nous répondrons à {email}",
+      "nextTitle": "La suite",
+      "next1": "Nous vérifions votre place et répondons sous 24 heures",
+      "next2": "Vous payez pour confirmer votre place",
+      "next3": "Votre billet électronique et votre reçu arrivent par e-mail",
+      "done": "Terminé"
     },
     "dayLabel": "Jour",
     "seatsLeft": "{count, plural, one {# place restante} other {# places restantes}}",

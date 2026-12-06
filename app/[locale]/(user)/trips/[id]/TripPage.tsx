@@ -4,7 +4,7 @@
 //   photo banner · section menu · overview & key facts · photos · day by day ·
 //   price options (each with what is included and not) · comparison · call to action.
 // "Reserve" opens a short form saved under Admin > Messages, like the package inquiries.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Clock,
   Expand,
+  Mail,
   MapPin,
   Minus,
   Star,
@@ -31,7 +32,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import SmartImage from "@/components/ui/smart-image";
-import { TripMoney } from "@/components/ui/money";
+import { PriceTag, TripMoney } from "@/components/ui/money";
 import { PhoneField } from "@/components/ui/phone-field";
 import {
   bookingSubtotal,
@@ -227,16 +228,14 @@ export default function TripPage({ trip, url }: { trip: Trip; url: string }) {
           </ul>
           {from > 0 && (
             <div className="hidden shrink-0 items-center gap-4 md:flex">
-              <p className="text-right leading-tight">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400">
-                  {t("from")}
-                </span>
-                <TripMoney
-                  amount={from}
-                  currency={trip.currency}
-                  className="font-serif text-xl font-bold text-[#0a1811]"
-                />
-              </p>
+              <PriceTag
+                label={t("from")}
+                amount={from}
+                currency={trip.currency}
+                size="sm"
+                align="end"
+                estimate={false}
+              />
               <button
                 onClick={() => reserve(defaultOption)}
                 className="rounded-lg bg-[#0a1811] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#b28236] transition-colors cursor-pointer"
@@ -319,18 +318,14 @@ export default function TripPage({ trip, url }: { trip: Trip; url: string }) {
           </dl>
           {from > 0 && (
             <div className="mt-7 border-t border-white/10 pt-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">
-                {t("facts.from")}
-              </p>
-              <TripMoney
+              <PriceTag
+                label={t("facts.from")}
                 amount={from}
                 currency={trip.currency}
-                className="font-serif text-4xl font-bold text-[#d4af37]"
-                approxClassName="text-white"
+                unit={trip.prices.find((p) => p.price === from)?.unit}
+                size="lg"
+                tone="dark"
               />
-              <p className="text-xs text-white/50 mt-1">
-                {trip.prices.find((p) => p.price === from)?.unit}
-              </p>
             </div>
           )}
           <a
@@ -658,21 +653,7 @@ function PriceCard({
       <div
         className={`mt-6 border-y py-6 ${dark ? "border-white/10" : "border-neutral-100"}`}
       >
-        {earlyPercent > 0 && (
-          <p
-            className={`mb-1 flex items-center gap-2 text-sm ${dark ? "text-white/55" : "text-neutral-400"}`}
-          >
-            <TripMoney
-              amount={p.price}
-              currency={currency}
-              className="line-through"
-            />
-            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white no-underline">
-              -{earlyPercent}%
-            </span>
-          </p>
-        )}
-        <TripMoney
+        <PriceTag
           amount={bookingTotal({
             price: p.price,
             unit: "per person",
@@ -680,20 +661,18 @@ function PriceCard({
             discountPercent: earlyPercent,
           })}
           currency={currency}
-          className={`font-serif text-5xl font-bold tracking-tight ${dark ? "text-[#d4af37]" : "text-[#0a1811]"}`}
-          approxClassName={dark ? "text-white" : ""}
+          unit={p.unit}
+          was={earlyPercent > 0 ? p.price : undefined}
+          percentOff={earlyPercent}
+          size="lg"
+          tone={dark ? "dark" : "light"}
         />
-        <p
-          className={`mt-1 text-sm ${dark ? "text-white/55" : "text-neutral-500"}`}
-        >
-          {p.unit}
-        </p>
       </div>
 
       <div className="mt-6 flex-1 space-y-6">
         <div>
           <p
-            className={`mb-3 text-[11px] font-bold uppercase tracking-[0.2em] ${dark ? "text-emerald-300" : "text-emerald-700"}`}
+            className={`mb-3 text-[11px] font-bold uppercase tracking-[0.2em] ${dark ? "text-[#c5a86d]" : "text-[#b28236]"}`}
           >
             {t("included")}
           </p>
@@ -703,7 +682,7 @@ function PriceCard({
                 <li key={i} className="flex items-start gap-2.5 text-sm">
                   <CheckCircle2
                     size={18}
-                    className={`mt-px shrink-0 ${dark ? "text-emerald-300" : "text-emerald-600"}`}
+                    className={`mt-px shrink-0 ${dark ? "text-[#c5a86d]" : "text-[#2E7D5B]"}`}
                   />
                   <span className={dark ? "text-white/90" : "text-neutral-700"}>
                     {item}
@@ -801,7 +780,7 @@ function Comparison({
                   <TripMoney
                     amount={p.price}
                     currency={currency}
-                    className="block font-sans text-xs font-semibold text-neutral-500"
+                    className="mt-1 block font-sans text-xs font-medium tabular-nums text-neutral-500"
                   />
                 </th>
               ))}
@@ -818,7 +797,7 @@ function Comparison({
                   >
                     {has(p.included, key) ? (
                       <span
-                        className="inline-flex size-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"
+                        className="inline-flex size-7 items-center justify-center rounded-full bg-[#2E7D5B]/10 text-[#2E7D5B]"
                         title={t("yes")}
                       >
                         <Check size={16} strokeWidth={3} />
@@ -945,8 +924,10 @@ function ReserveModal({
   onClose: () => void;
 }) {
   const t = useTranslations("Trips.form");
+  const tt = useTranslations("Trips");
   const locale = useLocale();
   const book = useTripsStore((s) => s.book);
+  const panelRef = useRef<HTMLDivElement>(null);
   const maxTravelers = Math.min(50, trip.seatsLeft ?? 50);
   const [form, setForm] = useState({
     option,
@@ -990,6 +971,8 @@ function ReserveModal({
       });
       track("trip-booked", { trip: trip.id, travelers: form.travelers });
       setSent(true);
+      // The form was long: on a phone the panel stays scrolled down, so show the confirmation from the top
+      panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -1014,6 +997,7 @@ function ReserveModal({
         onClick={onClose}
       />
       <motion.div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={t("title", { title: trip.title })}
@@ -1021,7 +1005,7 @@ function ReserveModal({
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 40, opacity: 0 }}
         transition={{ type: "spring", damping: 30, stiffness: 320 }}
-        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
       >
         <div className="relative h-28 overflow-hidden bg-[#0a1811]">
           {trip.images[0] && (
@@ -1046,17 +1030,30 @@ function ReserveModal({
         </div>
 
         {sent ? (
-          <div className="p-8 text-center">
-            <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-              <CheckCircle2 size={34} />
-            </span>
-            <h3 className="mt-5 font-serif text-2xl font-bold text-[#0a1811]">
-              {t("sentTitle")}
-            </h3>
-            <p className="mt-2 text-neutral-600">
-              {t("sentText", { name: form.name.split(" ")[0] })}
-            </p>
-          </div>
+          <SentView
+            firstName={form.name.trim().split(" ")[0]}
+            email={form.email.trim()}
+            option={trip.prices.length > 1 ? form.option : null}
+            travelers={form.travelers}
+            total={
+              chosen
+                ? bookingTotal({
+                    price: chosen.price,
+                    unit: chosen.unit,
+                    travelers: form.travelers,
+                    discountPercent: tripDiscount(trip, form.travelers).percent,
+                  })
+                : null
+            }
+            currency={currency}
+            whatsapp={() =>
+              whatsappLink(
+                tt("whatsappMessage", { title: trip.title, url: window.location.href }),
+              )
+            }
+            whatsappLabel={tt("whatsapp")}
+            onClose={onClose}
+          />
         ) : (
           <form onSubmit={submit} className="space-y-4 p-6">
             <p className="text-sm text-neutral-500">{t("subtitle")}</p>
@@ -1089,7 +1086,8 @@ function ReserveModal({
                       <TripMoney
                         amount={p.price}
                         currency={currency}
-                        className="font-semibold text-[#0a1811]"
+                        className="font-serif text-base font-semibold tabular-nums text-[#0a1811]"
+                        approxClassName="font-sans"
                       />
                     </label>
                   ))}
@@ -1230,13 +1228,13 @@ function ReserveTotal({
             <TripMoney amount={subtotal} currency={trip.currency} />
           </div>
           {d.early > 0 && (
-            <div className="flex items-center justify-between font-medium text-emerald-700">
+            <div className="flex items-center justify-between font-medium text-[#8a6d2f]">
               <span>{t("earlyDiscount", { percent: d.early })}</span>
               <span>−{d.early}%</span>
             </div>
           )}
           {d.group > 0 && (
-            <div className="flex items-center justify-between font-medium text-emerald-700">
+            <div className="flex items-center justify-between font-medium text-[#8a6d2f]">
               <span>{t("groupDiscount", { percent: d.group })}</span>
               <span>−{d.group}%</span>
             </div>
@@ -1246,14 +1244,146 @@ function ReserveTotal({
       <div
         className={`flex items-center justify-between ${d.percent > 0 ? "border-t border-neutral-200 pt-1.5" : ""}`}
       >
-        <span className="text-neutral-600">{t("total")}</span>
+        <span className="font-semibold text-[#0a1811]">{t("total")}</span>
         <TripMoney
           amount={total}
           currency={trip.currency}
-          className="text-base font-bold text-[#0a1811]"
+          className="font-serif text-xl font-semibold tabular-nums text-[#0a1811]"
+          approxClassName="font-sans"
         />
       </div>
       {groupHint && <p className="text-xs text-[#8a6d2f]">{groupHint}</p>}
+    </div>
+  );
+}
+
+// After "Reserve": what was asked, what happens next, and what to do now.
+// Fits a phone screen: stacked on small screens, buttons full width, safe-area padding.
+function SentView({
+  firstName,
+  email,
+  option,
+  travelers,
+  total,
+  currency,
+  whatsapp,
+  whatsappLabel,
+  onClose,
+}: {
+  firstName: string;
+  email: string;
+  option: string | null;
+  travelers: number;
+  total: number | null;
+  currency: string;
+  whatsapp: () => string;
+  whatsappLabel: string;
+  onClose: () => void;
+}) {
+  const t = useTranslations("Trips.form");
+  const steps = [t("next1"), t("next2"), t("next3")];
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="px-5 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:pt-8"
+    >
+      <div className="text-center">
+        <motion.span
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", damping: 12, stiffness: 220 }}
+          className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#2E7D5B]/10 text-[#2E7D5B] ring-8 ring-[#2E7D5B]/[0.04] sm:size-[72px]"
+        >
+          <CheckCircle2 size={34} />
+        </motion.span>
+        <h3 className="mt-5 font-serif text-2xl font-bold text-[#0a1811] sm:text-[1.75rem]">
+          {t("sentTitle")}
+        </h3>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-600 sm:text-base">
+          {t("sentText", { name: firstName })}
+        </p>
+      </div>
+
+      {/* What was asked */}
+      <div className="mt-6 rounded-2xl bg-[#f7f5f0] p-4 ring-1 ring-black/[0.04] sm:p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#b28236]">
+          {t("sentSummary")}
+        </p>
+        <dl className="mt-3 space-y-2 text-sm">
+          {option && (
+            <div className="flex items-start justify-between gap-4">
+              <dt className="text-neutral-500">{t("option")}</dt>
+              <dd className="text-right font-medium text-[#0a1811]">{option}</dd>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-neutral-500">{t("sentTravelers")}</dt>
+            <dd className="font-medium tabular-nums text-[#0a1811]">{travelers}</dd>
+          </div>
+          {total != null && total > 0 && (
+            <div className="flex items-center justify-between gap-4 border-t border-black/[0.06] pt-2">
+              <dt className="font-semibold text-[#0a1811]">{t("total")}</dt>
+              <dd className="text-right">
+                <TripMoney
+                  amount={total}
+                  currency={currency}
+                  className="font-serif text-lg font-semibold tabular-nums text-[#0a1811]"
+                  approxClassName="font-sans"
+                />
+              </dd>
+            </div>
+          )}
+        </dl>
+        <p className="mt-3 flex items-center gap-2 border-t border-black/[0.06] pt-3 text-xs text-neutral-500">
+          <Mail size={14} className="shrink-0 text-[#b28236]" />
+          <span className="min-w-0 break-all">{t("sentReplyTo", { email })}</span>
+        </p>
+      </div>
+
+      {/* What happens next */}
+      <div className="mt-6">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#b28236]">
+          {t("nextTitle")}
+        </p>
+        <ol className="mt-3 space-y-3">
+          {steps.map((step, i) => (
+            <motion.li
+              key={i}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.15 + i * 0.08 }}
+              className="flex items-start gap-3 text-sm text-neutral-700"
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0a1811] text-[11px] font-semibold text-[#d4af37]">
+                {i + 1}
+              </span>
+              <span className="pt-0.5 leading-snug">{step}</span>
+            </motion.li>
+          ))}
+        </ol>
+      </div>
+
+      {/* Actions: stacked on phones, side by side from sm */}
+      <div className="mt-7 flex flex-col-reverse gap-2.5 sm:flex-row">
+        <a
+          href={whatsapp()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-neutral-200 px-5 py-3.5 text-sm font-semibold text-[#0a1811] transition-colors hover:border-[#25D366] hover:bg-[#25D366]/5"
+        >
+          <FaWhatsapp size={18} className="text-[#25D366]" /> {whatsappLabel}
+        </a>
+        <button
+          type="button"
+          onClick={onClose}
+          autoFocus
+          className="flex flex-1 cursor-pointer items-center justify-center rounded-xl bg-[#0a1811] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#b28236]"
+        >
+          {t("done")}
+        </button>
+      </div>
     </div>
   );
 }

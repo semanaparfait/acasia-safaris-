@@ -1206,7 +1206,15 @@
       "subtotal": "Jumla ndogo",
       "earlyDiscount": "Punguzo la kuhifadhi mapema",
       "groupDiscount": "Punguzo la kundi",
-      "groupHint": "Hifadhi kwa wasafiri {min} au zaidi upate punguzo la {percent}%"
+      "groupHint": "Hifadhi kwa wasafiri {min} au zaidi upate punguzo la {percent}%",
+      "sentSummary": "Ombi lako",
+      "sentTravelers": "Wasafiri",
+      "sentReplyTo": "Tutakujibu kupitia {email}",
+      "nextTitle": "Kinachofuata",
+      "next1": "Tunathibitisha nafasi yako na kukujibu ndani ya saa 24",
+      "next2": "Unalipa ili kuthibitisha kiti chako",
+      "next3": "Tiketi yako ya kielektroniki na risiti vitakufikia kwa barua pepe",
+      "done": "Sawa"
     },
     "dayLabel": "Siku",
     "seatsLeft": "{count, plural, one {Nafasi # imebaki} other {Nafasi # zimebaki}}",

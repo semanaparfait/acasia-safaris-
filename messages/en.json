@@ -1206,7 +1206,15 @@
       "subtotal": "Subtotal",
       "earlyDiscount": "Early bird discount",
       "groupDiscount": "Group discount",
-      "groupHint": "Book for {min} or more travelers and save {percent}%"
+      "groupHint": "Book for {min} or more travelers and save {percent}%",
+      "sentSummary": "Your request",
+      "sentTravelers": "Travelers",
+      "sentReplyTo": "We will reply to {email}",
+      "nextTitle": "What happens next",
+      "next1": "We check your place and reply within 24 hours",
+      "next2": "You pay to confirm your seat",
+      "next3": "Your e-ticket and receipt arrive by email",
+      "done": "Done"
     },
     "dayLabel": "Day",
     "seatsLeft": "{count, plural, one {# seat left} other {# seats left}}",
