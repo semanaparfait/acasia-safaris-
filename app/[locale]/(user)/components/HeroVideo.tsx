@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import SmartImage from "@/components/ui/smart-image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +23,6 @@ const noSubscribe = () => () => {};
 function wantsVideo() {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return (
-    window.matchMedia("(min-width: 768px)").matches &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     !connection?.saveData
   );
@@ -35,14 +34,24 @@ export default function HeroVideo() {
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(true);
 
-  // The video (28 MB) only plays on larger screens with a normal connection.
-  // Phones, data-saver connections and "reduce motion" get the still photo: no download.
+  // The video plays everywhere except data-saver connections and "reduce motion",
+  // which get the still photo: no download.
   const withVideo = useSyncExternalStore(noSubscribe, wantsVideo, () => false);
+
+  // iOS Safari only autoplays when the element is really muted. React sets `muted`
+  // as a property, not the attribute, so set both and start playback ourselves.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.setAttribute("muted", "");
+    v.play().catch(() => setPlaying(false)); // e.g. iPhone Low Power Mode blocks autoplay
+  }, [withVideo]);
 
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
-    if (v.paused) v.play();
+    if (v.paused) v.play().catch(() => {});
     else v.pause();
   };
 

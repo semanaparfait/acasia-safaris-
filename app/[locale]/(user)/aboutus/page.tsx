@@ -21,7 +21,7 @@ import yassel from "@/public/aboutus/yassel.jpeg";
 export default function AboutPage() {
   const t = useTranslations("About");
   return (
-    <div className="min-h-screen bg-[#faf8f5] text-[#222a24] px-5 font-sans antialiased selection:bg-[#c5a86d] selection:text-white">
+    <div className="min-h-screen bg-[#faf8f5] text-[#222a24]  font-sans antialiased selection:bg-[#c5a86d] selection:text-white">
       {/* 2. HERO SECTION */}
 
       <section className="relative h-[400px]  w-full flex items-center justify-center overflow-hidden">
