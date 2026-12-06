@@ -168,25 +168,24 @@ export default function GalleryAlbumPage() {
                       <Star className="size-3 fill-current" /> Cover
                     </span>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a120b]/80 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-                  <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 text-white opacity-0 transition-opacity group-hover:opacity-100">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{g.title}</p>
-                      {g.location && <p className="truncate text-[11px] text-white/60">{g.location}</p>}
-                    </div>
-                    <div className="flex shrink-0 gap-1">
-                      {!isCover && (
-                        <button onClick={() => setCover(g)} className="cursor-pointer rounded-lg bg-white/15 p-2 backdrop-blur hover:bg-[#c5a86d] hover:text-[#0a120b]" aria-label="Use as the album cover" title="Use as the album cover">
-                          <Star className="size-4" />
-                        </button>
-                      )}
-                      <button onClick={() => setEditing(g)} className="cursor-pointer rounded-lg bg-white/15 p-2 backdrop-blur hover:bg-white/30" aria-label="Edit or move the photo" title="Edit or move to another album">
-                        <Pencil className="size-4" />
+                  {/* Title and place: always readable at the bottom of the photo */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0a120b]/85 to-transparent px-3 pb-2.5 pt-8 text-white">
+                    <p className="truncate text-sm font-medium">{g.title}</p>
+                    {g.location && <p className="truncate text-[11px] text-white/60">{g.location}</p>}
+                  </div>
+                  {/* Actions: always visible (touch screens cannot hover) */}
+                  <div className="absolute right-2 top-2 z-10 flex gap-1 text-white">
+                    {!isCover && (
+                      <button type="button" onClick={() => setCover(g)} className="cursor-pointer rounded-lg bg-[#0a120b]/55 p-2 backdrop-blur hover:bg-[#c5a86d] hover:text-[#0a120b]" aria-label="Use as the album cover" title="Use as the album cover">
+                        <Star className="size-4" />
                       </button>
-                      <button onClick={() => setDeleteId(g.id)} className="cursor-pointer rounded-lg bg-white/15 p-2 backdrop-blur hover:bg-red-600" aria-label="Delete the photo">
-                        <Trash2 className="size-4" />
-                      </button>
-                    </div>
+                    )}
+                    <button type="button" onClick={() => setEditing(g)} className="cursor-pointer rounded-lg bg-[#0a120b]/55 p-2 backdrop-blur hover:bg-[#2E7D5B]" aria-label="Edit or move the photo" title="Edit or move to another album">
+                      <Pencil className="size-4" />
+                    </button>
+                    <button type="button" onClick={() => setDeleteId(g.id)} className="cursor-pointer rounded-lg bg-[#0a120b]/55 p-2 backdrop-blur hover:bg-red-600" aria-label="Delete the photo" title="Delete the photo">
+                      <Trash2 className="size-4" />
+                    </button>
                   </div>
                 </div>
               </Card>
