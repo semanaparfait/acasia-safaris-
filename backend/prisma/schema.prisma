@@ -417,26 +417,40 @@ model Review {
 // ---------- Gallery (photos on the gallery page, in albums) ----------
 
 // An album of the gallery page (Admin > Gallery), e.g. "Gorillas of the Virunga"
+enum AlbumVisibility {
+  public
+  private
+  hybrid
+}
+
 model GalleryAlbum {
-  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name         String
-  description  String        @default("")
-  coverId      String?       @db.Uuid // the photo on the album's card (empty = its newest photo)
+  description  String          @default("")
+  coverId      String?         @db.Uuid // the photo on the album's card (empty = its newest photo)
+  // Who sees the photos on the Gallery page (every album is listed there):
+  //   public: everyone · private: only with the password · hybrid: some photos public, some private
+  visibility   AlbumVisibility @default(public)
+  // Opens the private photos (private and hybrid albums). Kept in capitals, without spaces,
+  // so the admins can read it and give it to the travelers. Private photos get our logo.
+  password     String?
   // French and Swahili texts of the album and its photos\' titles and places (src/translations)
-  translations Json          @default("{}")
+  translations Json            @default("{}")
   photos       GalleryItem[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 }
 
 model GalleryItem {
-  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  title     String
-  albumId   String       @db.Uuid
-  album     GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
-  location  String?
-  image     String // image URL (uploaded to the "gallery" bucket)
-  createdAt DateTime     @default(now())
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title      String
+  albumId    String       @db.Uuid
+  album      GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  location   String?
+  image      String // image URL (uploaded to the "gallery" bucket); "" for a private photo
+  // A private photo: its files are in the private bucket, with our logo (src/gallery/trip-albums.service.ts)
+  privateKey String?
+  createdAt  DateTime     @default(now())
 
   @@index([albumId])
 }

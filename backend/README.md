@@ -227,6 +227,14 @@ To add a new feature, copy the `destinations` folder, rename it, add a model to 
 | PATCH / DELETE | `/api/reviews/:id` | 🔒 PATCH body: `{ status: "Published" \| "Hidden" \| "Pending" }` |
 | GET | `/api/gallery` | website |
 | POST / PUT / DELETE | `/api/gallery[/:id]` | 🔒 `{ title, category, location?, image }` |
+| GET | `/api/gallery/admin` | 🔒 every album (with `visibility` and `password`) and every photo (`private` ones with a preview link) |
+| POST / PUT | `/api/gallery/albums[/:id]` | 🔒 also `visibility`: `public` (everyone), `private` (every photo needs the password), `hybrid` (photo by photo), and `password` (needed unless public). A new visibility moves the photos in the background |
+| POST | `/api/gallery/albums/:id/photos` | 🔒 private/hybrid album: upload a photo (multipart `file`, `title?`, `private?` `"true"`/`"false"`). Private photos get our logo and are kept in `ALBUM_BUCKET` (default: the chat bucket) |
+| PUT | `/api/gallery/:id/privacy` | 🔒 hybrid album: `{ private: true \| false }` moves the photo's files |
+| POST | `/api/gallery/albums/:id/unlock` | website: `{ password }` → `{ id, token }` (10 tries / 10 min) |
+| GET | `/api/gallery/trip/albums/:id?t=` | website: the whole album with the token (`preview`, `download` links) |
+| GET | `/api/gallery/trip/photos/:id/(preview\|full)?t=` | website: a photo with our logo |
+| GET | `/api/gallery/trip/albums/:id/zip?t=[&ids=a,b]` | website: the album's photos (or some) in a zip, with our logo |
 | POST | `/api/uploads/:bucket` | 🔒 multipart form, field `file`. Returns `{ url }` |
 | GET | `/api/files/:bucket/:key` | website: serves an uploaded image |
 | POST | `/api/bookings/track/:token/files` | customer: a photo / PDF in the chat (multipart `file`, optional `text`) |

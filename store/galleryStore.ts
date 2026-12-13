@@ -3,7 +3,7 @@
 // always right after an upload, a move or a deletion.
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
-import { api, langQuery } from "@/lib/api";
+import { api, langQuery, sendFile } from "@/lib/api";
 import type { GalleryAlbum, GalleryAlbumInput, GalleryInput, GalleryItem } from "@/lib/types";
 
 type GalleryState = {
@@ -13,12 +13,15 @@ type GalleryState = {
   error: string | null;
 
   load: (locale?: string) => Promise<void>; // albums and photos (the website: in its language)
+  loadAdmin: () => Promise<void>; // admin: trip albums too
   createAlbum: (input: GalleryAlbumInput) => Promise<GalleryAlbum>; // admin
   updateAlbum: (id: string, input: GalleryAlbumInput) => Promise<void>; // admin
   deleteAlbum: (id: string) => Promise<void>; // admin: the album and its photos
   createItem: (input: GalleryInput) => Promise<GalleryItem>; // admin
   updateItem: (id: string, input: GalleryInput) => Promise<GalleryItem>; // admin
   deleteItem: (id: string) => Promise<void>; // admin
+  addPrivatePhoto: (albumId: string, file: File, isPrivate: boolean) => Promise<GalleryItem>; // admin: private/hybrid albums
+  setPhotoPrivate: (id: string, isPrivate: boolean) => Promise<GalleryItem>; // admin: hybrid albums
 };
 
 // The photos of an album, newest first
@@ -47,6 +50,29 @@ export const useGalleryStore = create<GalleryState>()(
         } catch (error) {
           set({ error: (error as Error).message, loading: false }, false, "gallery/load/error");
         }
+      },
+
+      loadAdmin: async () => {
+        set({ loading: true, error: null }, false, "gallery/loadAdmin/start");
+        try {
+          const { albums, photos } = await api<{ albums: GalleryAlbum[]; photos: GalleryItem[] }>("/gallery/admin", { admin: true });
+          set({ albums, items: photos, loading: false }, false, "gallery/loadAdmin/success");
+        } catch (error) {
+          set({ error: (error as Error).message, loading: false }, false, "gallery/loadAdmin/error");
+        }
+      },
+
+      addPrivatePhoto: async (albumId, file, isPrivate) => {
+        const fields = { title: file.name.replace(/\.[^.]+$/, ""), private: isPrivate ? "true" : "false" };
+        const created = await sendFile<GalleryItem>(`/gallery/albums/${albumId}/photos`, file, fields, true);
+        set((state) => ({ items: [created, ...state.items] }), false, "gallery/addPrivatePhoto");
+        return created;
+      },
+
+      setPhotoPrivate: async (id, isPrivate) => {
+        const updated = await api<GalleryItem>(`/gallery/${id}/privacy`, { method: "PUT", body: { private: isPrivate }, admin: true });
+        set((state) => ({ items: state.items.map((i) => (i.id === id ? updated : i)) }), false, "gallery/setPhotoPrivate");
+        return updated;
       },
 
       createAlbum: async (input) => {

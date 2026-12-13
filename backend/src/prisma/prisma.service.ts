@@ -35,7 +35,8 @@ export class PrismaService
         package: { minPrice: true, translations: true },
         destination: { translations: true },
         trip: { translations: true },
-        galleryAlbum: { translations: true },
+        // A trip album's password: for the admins only (see src/gallery)
+        galleryAlbum: { translations: true, password: true },
         booking: { floorAmount: true, accessToken: true },
       },
     });

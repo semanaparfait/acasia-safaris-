@@ -111,6 +111,20 @@ export class StorageService {
     );
   }
 
+  // The bytes of an image by its URL: one of our files (read from the bucket), or any web address
+  async readByUrl(url: string) {
+    const match = url.match(/\/api\/files\/([^/]+)\/([^/?#]+)/);
+    if (match && BUCKETS.includes(match[1]) && this.client) {
+      const result = await this.client.send(
+        new GetObjectCommand({ Bucket: match[1], Key: match[2] }),
+      );
+      return Buffer.from(await result.Body!.transformToByteArray());
+    }
+    const response = await fetch(url);
+    if (!response.ok) throw new NotFoundException(`Image ${url} not found`);
+    return Buffer.from(await response.arrayBuffer());
+  }
+
   // ---------- Private files (database backups) ----------
   // These never go through checkBucket/download, so FilesController (/api/files/...)
   // can never serve them: the backup bucket must not be in BUCKETS.

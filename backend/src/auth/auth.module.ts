@@ -20,6 +20,6 @@ import { AuthService } from './auth.service';
   ],
   controllers: [AuthController],
   providers: [AuthService],
-  exports: [AuthService],
+  exports: [AuthService, JwtModule], // JwtModule: trip album links (src/gallery)
 })
 export class AuthModule {}

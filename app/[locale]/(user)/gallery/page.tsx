@@ -4,16 +4,20 @@
 //   - index: a hero with a collage of the latest covers, the featured album, then every album
 //   - /gallery?album=<id> (can be shared): the album's banner, its photos, the next album
 // Photos open in a full-screen viewer with a strip of thumbnails.
+// Private and hybrid albums are listed too: their private photos need the album's password,
+// then the travelers view and download them (with our logo) — see trip-album.tsx.
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import SmartImage from "@/components/ui/smart-image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Images, Link2, MapPin, Maximize2, Play, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Images, Link2, Lock, MapPin, Maximize2, Play } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import type { GalleryAlbum, GalleryItem } from "@/lib/types";
 import { albumCover, photosOf, useGalleryStore } from "@/store/galleryStore";
+import TripAlbumView from "./trip-album";
+import Viewer from "./viewer";
 
 const VIDEO_ID = "Ov8JhHzPUKo";
 const HERO_FALLBACK = "https://images.unsplash.com/photo-1504173010664-32509aeebb62?auto=format&fit=crop&w=2000&q=80";
@@ -45,12 +49,13 @@ function Gallery() {
 
   // Album names, descriptions and photo titles in the page's language
   const locale = useLocale();
+  const [ready, setReady] = useState(false); // the public albums are loaded
   useEffect(() => {
-    loadGallery(locale);
+    loadGallery(locale).finally(() => setReady(true));
   }, [loadGallery, locale]);
 
-  // Albums with photos only (an album being prepared stays hidden)
-  const shown = useMemo(() => albums.filter((a) => photosOf(items, a.id).length > 0), [albums, items]);
+  // Albums with photos only (an album being prepared stays hidden). Private photos are only counted.
+  const shown = useMemo(() => albums.filter((a) => a.photoCount > 0), [albums]);
   const album = albumId ? shown.find((a) => a.id === albumId) : undefined;
   const photos = useMemo(() => (album ? photosOf(items, album.id) : []), [album, items]);
 
@@ -85,7 +90,7 @@ function Gallery() {
       <AnimatePresence>
         {album && lightboxIndex !== null && photos[lightboxIndex] && (
           <Viewer
-            album={album}
+            albumName={album.name}
             photos={photos}
             index={lightboxIndex}
             onIndex={setLightboxIndex}
@@ -96,8 +101,24 @@ function Gallery() {
         )}
       </AnimatePresence>
 
-      {album ? (
+      {album && album.visibility === "public" ? (
         <AlbumView album={album} photos={photos} albums={shown} items={items} onOpen={setLightboxIndex} onAlbum={openAlbum} />
+      ) : album ? (
+        // Private: the password first. Hybrid: the public photos, and a box for the password.
+        <TripAlbumView
+          key={album.id}
+          id={album.id}
+          name={album.name}
+          privateCount={album.photoCount - (album.publicCount ?? 0)}
+          onAlbum={openAlbum}
+          lockedView={
+            album.visibility === "hybrid"
+              ? (passwordBox) => <AlbumView album={album} photos={photos} albums={shown} items={items} onOpen={setLightboxIndex} onAlbum={openAlbum} extra={passwordBox} />
+              : undefined
+          }
+        />
+      ) : albumId && !ready ? (
+        <div className="min-h-[70vh] bg-[#0a1811]" />
       ) : (
         <>
           <Hero albums={shown} items={items} onAlbum={openAlbum} />
@@ -106,7 +127,7 @@ function Gallery() {
       )}
 
       {/* Featured film (on the albums index only) */}
-      {!album && (
+      {!albumId && (
         <section className="bg-[#12231a] text-white px-6 py-24">
           <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <motion.div
@@ -401,20 +422,23 @@ function FeaturedAlbum({ album, items, onOpen }: { album: GalleryAlbum; items: G
       className="group grid overflow-hidden rounded-3xl bg-white shadow-[0_30px_80px_-40px_rgba(10,24,17,0.45)] ring-1 ring-black/5 lg:grid-cols-[1.35fr_1fr]"
     >
       <button onClick={onOpen} className="relative block min-h-[320px] overflow-hidden bg-[#12231a] lg:min-h-[520px]" aria-label={`${t("viewAlbum")}: ${album.name}`}>
-        {cover && (
+        {cover ? (
           <SmartImage src={cover} alt={album.name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105" sizes="(max-width: 1024px) 100vw, 60vw" />
+        ) : (
+          <LockedCover />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
         <span className="absolute left-6 top-6 inline-flex items-center gap-2 rounded-full bg-[#c5a86d] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#0e1d16]">
           {t("featured")}
         </span>
+        <PrivacyBadge album={album} className="absolute right-6 top-6" />
       </button>
 
       <div className="flex flex-col p-8 sm:p-12">
         <span className="font-serif text-5xl text-[#c5a86d]/40 leading-none">01</span>
         <h3 className="mt-5 font-serif text-3xl sm:text-4xl leading-tight text-[#0a1811]">{album.name}</h3>
         <p className="mt-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#b28236]">
-          <Images size={14} /> {t("photos", { count: photos.length })}
+          <Images size={14} /> {t("photos", { count: album.photoCount })}
         </p>
         {album.description && <p className="mt-5 text-sm leading-relaxed text-[#0a120b]/65 line-clamp-5">{album.description}</p>}
 
@@ -442,7 +466,7 @@ function FeaturedAlbum({ album, items, onOpen }: { album: GalleryAlbum; items: G
 function AlbumCard({ album, items, number, onOpen }: { album: GalleryAlbum; items: GalleryItem[]; number: number; onOpen: () => void }) {
   const t = useTranslations("Gallery");
   const cover = albumCover(album, items);
-  const count = photosOf(items, album.id).length;
+  const count = album.photoCount;
 
   return (
     <motion.button
@@ -454,9 +478,12 @@ function AlbumCard({ album, items, number, onOpen }: { album: GalleryAlbum; item
       className="group block text-left"
     >
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#12231a] shadow-[0_20px_50px_-30px_rgba(10,24,17,0.5)]">
-        {cover && (
+        {cover ? (
           <SmartImage src={cover} alt={album.name} className="h-full w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
+        ) : (
+          <LockedCover />
         )}
+        <PrivacyBadge album={album} className="absolute left-4 top-4" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
         <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#12231a] backdrop-blur-sm">
           <Images size={12} /> {count}
@@ -485,6 +512,7 @@ function AlbumView({
   items,
   onOpen,
   onAlbum,
+  extra,
 }: {
   album: GalleryAlbum;
   photos: GalleryItem[];
@@ -492,6 +520,7 @@ function AlbumView({
   items: GalleryItem[];
   onOpen: (index: number) => void;
   onAlbum: (id: string | null) => void;
+  extra?: React.ReactNode; // hybrid albums: the box asking for the password of the private photos
 }) {
   const t = useTranslations("Gallery");
   const cover = albumCover(album, items);
@@ -520,8 +549,13 @@ function AlbumView({
             <h1 className="mt-4 max-w-4xl text-4xl sm:text-5xl md:text-6xl font-serif uppercase tracking-wide leading-[1.05]">{album.name}</h1>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-zinc-300">
               <span className="inline-flex items-center gap-2">
-                <Images size={16} className="text-[#c5a86d]" /> {t("photos", { count: photos.length })}
+                <Images size={16} className="text-[#c5a86d]" /> {t("photos", { count: album.photoCount })}
               </span>
+              {album.photoCount > photos.length && (
+                <span className="inline-flex items-center gap-2">
+                  <Lock size={15} className="text-[#c5a86d]" /> {t("privateCount", { count: album.photoCount - photos.length })}
+                </span>
+              )}
               {places.length > 0 && (
                 <span className="inline-flex items-center gap-2">
                   <MapPin size={16} className="text-[#c5a86d]" /> {places.join(" · ")}
@@ -545,6 +579,12 @@ function AlbumView({
           <ShareButtons album={album} />
         </div>
       </section>
+
+      {extra && (
+        <section className="px-6 pt-12">
+          <div className="mx-auto max-w-7xl">{extra}</div>
+        </section>
+      )}
 
       {/* Photos */}
       <section className="px-6 py-14">
@@ -609,6 +649,30 @@ function AlbumView({
   );
 }
 
+// The card of an album whose photos are all private: no photo, a lock
+function LockedCover() {
+  const t = useTranslations("Gallery");
+  return (
+    <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#12231a] via-[#0a1811] to-[#1d3326] text-[#c5a86d]">
+      <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#c5a86d]/40 bg-[#c5a86d]/10">
+        <Lock size={26} />
+      </span>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/70">{t("trip.privateAlbum")}</span>
+    </span>
+  );
+}
+
+// "Private" / "Some photos private" on an album's card
+function PrivacyBadge({ album, className = "" }: { album: GalleryAlbum; className?: string }) {
+  const t = useTranslations("Gallery");
+  if (album.visibility === "public") return null;
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full bg-[#0a1811]/80 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-[#c5a86d] backdrop-blur-sm ${className}`}>
+      <Lock size={11} /> {album.visibility === "private" ? t("trip.privateBadge") : t("trip.hybridBadge")}
+    </span>
+  );
+}
+
 // Copy the album's link, or send it on WhatsApp
 function ShareButtons({ album }: { album: GalleryAlbum }) {
   const t = useTranslations("Gallery");
@@ -648,128 +712,5 @@ function ShareButtons({ album }: { album: GalleryAlbum }) {
         <FaWhatsapp size={20} />
       </a>
     </div>
-  );
-}
-
-// ---------- Full-screen viewer ----------
-
-function Viewer({
-  album,
-  photos,
-  index,
-  onIndex,
-  onClose,
-  onNext,
-  onPrev,
-}: {
-  album: GalleryAlbum;
-  photos: GalleryItem[];
-  index: number;
-  onIndex: (i: number) => void;
-  onClose: () => void;
-  onNext: () => void;
-  onPrev: () => void;
-}) {
-  const t = useTranslations("Gallery");
-  const current = photos[index];
-  const strip = useRef<HTMLDivElement>(null);
-
-  // Keep the current thumbnail in view
-  useEffect(() => {
-    strip.current?.querySelector<HTMLElement>(`[data-i="${index}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, [index]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[100] flex flex-col bg-[#060e0a]/97 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div className="flex items-center justify-between gap-4 px-5 py-4 text-white md:px-10">
-        <div className="min-w-0">
-          <p className="truncate text-[11px] font-semibold uppercase tracking-[0.3em] text-[#c5a86d]">{album.name}</p>
-          <p className="mt-1 text-xs text-zinc-400">
-            {pad(index + 1)} / {pad(photos.length)}
-          </p>
-        </div>
-        <button
-          onClick={onClose}
-          aria-label={t("close")}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 transition-all hover:bg-white hover:text-[#0e1d16]"
-        >
-          <X size={20} />
-        </button>
-      </div>
-
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-24">
-        {photos.length > 1 && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onPrev();
-            }}
-            aria-label={t("previous")}
-            className="absolute left-3 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:border-[#c5a86d] hover:bg-[#c5a86d] hover:text-[#0e1d16] md:left-8"
-          >
-            <ChevronLeft size={22} />
-          </button>
-        )}
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={current.id}
-            src={current.image}
-            alt={current.title}
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.25 }}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
-          />
-        </AnimatePresence>
-        {photos.length > 1 && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onNext();
-            }}
-            aria-label={t("next")}
-            className="absolute right-3 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-all hover:border-[#c5a86d] hover:bg-[#c5a86d] hover:text-[#0e1d16] md:right-8"
-          >
-            <ChevronRight size={22} />
-          </button>
-        )}
-      </div>
-
-      <div className="px-6 pt-5 text-center text-white" onClick={(e) => e.stopPropagation()}>
-        <h3 className="font-serif text-xl md:text-2xl">{current.title}</h3>
-        {current.location && (
-          <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-zinc-400">
-            <MapPin size={12} className="text-[#c5a86d]" /> {current.location}
-          </p>
-        )}
-      </div>
-
-      {photos.length > 1 && (
-        <div ref={strip} className="mx-auto flex max-w-full gap-2 overflow-x-auto px-6 pb-5 pt-4 [scrollbar-width:none]" onClick={(e) => e.stopPropagation()}>
-          {photos.map((p, i) => (
-            <button
-              key={p.id}
-              data-i={i}
-              onClick={() => onIndex(i)}
-              aria-label={`${i + 1} / ${photos.length}`}
-              className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-md transition-all ${
-                i === index ? "opacity-100 ring-2 ring-[#c5a86d]" : "opacity-40 hover:opacity-80"
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- small thumbnails of photos already loaded */}
-              <img src={p.image} alt="" className="h-full w-full object-cover" loading="lazy" />
-            </button>
-          ))}
-        </div>
-      )}
-    </motion.div>
   );
 }

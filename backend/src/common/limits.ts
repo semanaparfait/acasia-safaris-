@@ -23,3 +23,7 @@ export const FormLimit = () =>
 // The visitor's chat on their booking page
 export const ChatLimit = () =>
   Throttle({ default: { limit: 30, ttl: MINUTE } });
+
+// A trip album's password (Gallery page): enough for typos, far too few for guessing
+export const AlbumPasswordLimit = () =>
+  Throttle({ default: { limit: 10, ttl: 10 * MINUTE } });

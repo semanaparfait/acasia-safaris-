@@ -289,9 +289,16 @@ export type GalleryAlbum = {
   cover: string | null; // the card's picture (a photo URL), null while the album is empty
   photoCount: number;
   createdAt: string;
+  // public: everyone sees the photos · private: they need the password · hybrid: some photos public, some private
+  visibility: AlbumVisibility;
+  publicCount?: number; // website: the photos everyone may see (photoCount counts every photo)
+  password?: string | null; // admin only: opens the private photos
 };
 
-export type GalleryAlbumInput = { name: string; description: string; coverId?: string | null };
+export type AlbumVisibility = "public" | "private" | "hybrid";
+
+// visibility and password: left out = unchanged
+export type GalleryAlbumInput = { name: string; description: string; coverId?: string | null; visibility?: AlbumVisibility; password?: string | null };
 
 export type GalleryItem = {
   id: string;
@@ -300,9 +307,30 @@ export type GalleryItem = {
   location?: string | null;
   image: string;
   createdAt: string;
+  private?: boolean; // admin only: a private photo (image is a preview link that works for a few hours)
 };
 
-export type GalleryInput = Omit<GalleryItem, "id" | "createdAt">;
+export type GalleryInput = Omit<GalleryItem, "id" | "createdAt" | "private">;
+
+// Gallery page: a private or hybrid album opened with its password. Downloads carry our logo.
+export type TripAlbum = {
+  id: string;
+  name: string;
+  description: string;
+  visibility: AlbumVisibility;
+  zip: string; // every photo in a zip (add &ids=a,b for some)
+  photos: TripPhoto[];
+};
+
+export type TripPhoto = {
+  id: string;
+  title: string;
+  location: string | null;
+  createdAt: string;
+  private: boolean;
+  preview: string; // shown on the page
+  download: string; // full size
+};
 
 // Storage buckets in Neon (see backend/src/storage/storage.service.ts)
 export type Bucket = "tourpackages" | "destinations" | "gallery" | "workers";

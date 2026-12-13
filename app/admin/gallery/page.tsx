@@ -16,7 +16,7 @@ export default function GalleryAlbumsPage() {
   const items = useGalleryStore((s) => s.items);
   const loading = useGalleryStore((s) => s.loading);
   const error = useGalleryStore((s) => s.error);
-  const load = useGalleryStore((s) => s.load);
+  const load = useGalleryStore((s) => s.loadAdmin); // private photos too
   const createAlbum = useGalleryStore((s) => s.createAlbum);
   const updateAlbum = useGalleryStore((s) => s.updateAlbum);
   const deleteAlbum = useGalleryStore((s) => s.deleteAlbum);
@@ -37,7 +37,7 @@ export default function GalleryAlbumsPage() {
     <>
       <PageHeader
         title="Gallery"
-        subtitle={`${albums.length} album${albums.length === 1 ? "" : "s"} · ${items.length} photos on the Gallery page`}
+        subtitle={`${albums.length} album${albums.length === 1 ? "" : "s"} · ${items.length} photos · private photos open with their album's password`}
         actions={
           <Button onClick={() => setCreating(true)}>
             <FolderPlus className="size-4" /> New album
@@ -85,7 +85,7 @@ export default function GalleryAlbumsPage() {
           onSave={async (input) => {
             try {
               const album = await createAlbum(input);
-              toast.success("Album created: now add its photos");
+              toast.success(album.visibility === "public" ? "Album created: now add its photos" : "Album created: add its photos, then give the travelers its password");
               setCreating(false);
               router.push(`/admin/gallery/${album.id}`);
             } catch (err) {
@@ -98,11 +98,14 @@ export default function GalleryAlbumsPage() {
       {editing && (
         <AlbumForm
           initial={editing}
+          photos={photosOf(items, editing.id)}
           onClose={() => setEditing(null)}
           onSave={async (input) => {
             try {
+              const changed = input.visibility !== editing.visibility;
               await updateAlbum(editing.id, input);
               toast.success("Album saved");
+              if (changed) [4, 15, 40].forEach((sec) => setTimeout(load, sec * 1000)); // photos move in the background
               setEditing(null);
             } catch (err) {
               toast.error((err as Error).message);

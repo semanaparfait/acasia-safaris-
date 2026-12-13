@@ -25,10 +25,25 @@ import { isLang } from '../translations/content';
 //   PUT    /api/gallery/albums/<id>     { name, description, coverId? }
 //   DELETE /api/gallery/albums/<id>     the album and all its photos
 //   POST   /api/gallery                 a photo { title, albumId, location?, image }
+//   GET    /api/gallery/admin           Admin > Gallery: { albums, photos }, private photos too
+// Private photos (private and hybrid albums, with a password): see trip-albums.controller.ts
 @ApiTags('Gallery')
 @Controller('gallery')
 export class GalleryController {
   constructor(private galleryService: GalleryService) {}
+
+  // Admin > Gallery: every album (with its password) and every photo
+  @Get('admin')
+  @UseGuards(AdminGuard)
+  @Access('gallery')
+  @ApiBearerAuth()
+  async admin() {
+    const [albums, photos] = await Promise.all([
+      this.galleryService.adminAlbums(),
+      this.galleryService.adminPhotos(),
+    ]);
+    return { albums, photos };
+  }
 
   // ---------- Albums ----------
 
